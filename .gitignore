@@ -1,3 +1,5 @@
 /target/
 /.env
 *.pem
+/state.json
+/state.tmp
