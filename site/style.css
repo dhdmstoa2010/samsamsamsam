@@ -373,3 +373,9 @@ h2 {
   from { opacity: .72; translate: 0 .65rem; }
   to { opacity: 1; translate: 0 0; }
 }
+
+.features {
+  margin: .8rem 0 1rem;
+  padding-left: 1.2rem;
+}
+.features li + li { margin-top: .45rem; }
