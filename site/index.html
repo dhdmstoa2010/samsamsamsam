@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="macOS용 GitHub PR 자동 코드 리뷰 봇을 다운로드하세요. 인라인 코멘트, 코드 제안, 대화, 저장소별 설정을 지원합니다." />
+    <meta name="description" content="GitHub 앱을 설치하면 PR마다 자동으로 코드 리뷰를 받습니다. 서버나 API 키 없이 저장소에 설치만 하면 됩니다." />
     <meta name="theme-color" content="#f8f8f3" />
-    <title>다운로드 · GitHub PR Reviewer</title>
+    <title>설치 · GitHub PR Reviewer</title>
     <link rel="stylesheet" href="./style.css" />
     <script src="./script.js" defer></script>
   </head>
@@ -14,7 +14,7 @@
     <header class="site-header">
       <a class="brand" href="#download">GitHub PR Reviewer</a>
       <nav class="header-nav" aria-label="바로가기">
-        <a href="#install">설치 가이드</a>
+        <a href="#start">시작하기</a>
         <a href="#release">릴리스 정보</a>
       </nav>
     </header>
@@ -24,10 +24,11 @@
         <nav aria-labelledby="sidebar-title">
           <p class="sidebar-title" id="sidebar-title">사용 가이드</p>
           <ul>
-            <li><a href="#download" aria-current="location">다운로드</a></li>
-            <li><a href="#usage">다운로드 후 사용 방식</a></li>
-            <li><a href="#install">설치와 실행</a></li>
-            <li><a href="#webhook">GitHub 웹훅 연결</a></li>
+            <li><a href="#download" aria-current="location">설치하기</a></li>
+            <li><a href="#start">사용 순서</a></li>
+            <li><a href="#usage">리뷰가 하는 일</a></li>
+            <li><a href="#install">저장소 설정</a></li>
+            <li><a href="#webhook">직접 호스팅</a></li>
             <li><a href="#release">릴리스 정보</a></li>
           </ul>
         </nav>
@@ -37,78 +38,70 @@
         <article class="document">
           <div class="intro" id="download">
             <header class="document-header">
-              <p class="eyebrow">자체 호스팅 · v0.2.0</p>
-              <h1>PR 리뷰 봇 다운로드</h1>
-              <p class="lead">실행 파일을 내려받고 GitHub 앱 또는 웹훅을 연결하세요. PR이 열리거나 갱신되면 변경된 줄에 인라인 리뷰를 남기고, 봇 코멘트에 답글을 달면 대화로 이어집니다.</p>
+              <p class="eyebrow">GitHub App · v0.2.0</p>
+              <h1>PR 리뷰 봇 설치</h1>
+              <p class="lead">GitHub 앱을 저장소에 설치하면 PR이 열리거나 갱신될 때 변경된 줄에 인라인 리뷰를 남기고, 봇 코멘트에 답글을 달면 대화로 이어집니다. 서버를 직접 돌리거나 API 키를 준비할 필요가 없습니다.</p>
             </header>
 
+            <div class="release-panel">
+              <p class="filename">codesamsamsami</p>
+              <p class="muted">설치 후 관리자 승인을 거쳐 리뷰가 시작됩니다.</p>
+              <a class="download-button" href="https://github.com/apps/codesamsamsami/installations/new">GitHub에 설치</a>
+            </div>
+          </div>
+
+          <section id="start" aria-labelledby="start-title">
+            <h2 id="start-title">사용 순서</h2>
+            <ol class="steps">
+              <li><strong>설치:</strong> 위 버튼에서 계정이나 조직을 고르고, 리뷰를 받을 저장소만 선택합니다. 저장소는 언제든 바꿀 수 있습니다.</li>
+              <li><strong>승인 요청:</strong> 설치하면 승인 요청이 운영자에게 기록되고, 저장소의 PR에 “승인 대기 중” 안내가 한 번 남습니다. 이 단계에서는 코드가 외부로 전송되지 않습니다.</li>
+              <li><strong>승인:</strong> 운영자가 허용하면 그 소유자의 모든 설치 저장소에서 리뷰가 시작됩니다.</li>
+              <li><strong>사용:</strong> PR을 열거나 새 커밋을 올리면 자동으로 리뷰합니다. 봇 코멘트에 답글을 달면 답하고, 알려 준 선호는 기억합니다.</li>
+            </ol>
+            <div class="notice">
+              <p><strong>코드 전송 안내</strong></p>
+              <p>승인된 저장소의 PR 변경 내용과 일부 파일 내용이 AI 모델(운영자가 설정한 OpenAI 또는 Gemini)에 전달됩니다. 비공개 저장소의 민감한 코드는 운영자의 모델 설정과 데이터 정책을 확인한 뒤 설치하세요.</p>
+            </div>
+          </section>
+
+          <section id="usage" aria-labelledby="usage-title">
+            <h2 id="usage-title">리뷰가 하는 일</h2>
+            <ul class="features">
+              <li><strong>인라인 리뷰</strong> 변경된 줄에 직접 코멘트를 남기고, 확실한 수정은 <code>suggestion</code> 블록으로 제안합니다. 변경 흐름은 Mermaid 다이어그램으로 요약합니다.</li>
+              <li><strong>저장소 맥락</strong> 파일 구조, 연결된 이슈(<code>Fixes #N</code>), 변경 파일 내용, CI 검사 주석을 함께 읽습니다.</li>
+              <li><strong>대화와 학습</strong> 봇 코멘트에 답글을 달아 질문하거나 선호를 알려 주면 저장소별로 기억합니다.</li>
+            </ul>
+          </section>
+
+          <section id="install" aria-labelledby="install-title">
+            <h2 id="install-title">저장소 설정 (선택)</h2>
+            <p>저장소 루트에 <code>.pr-reviewer.json</code>을 두면 리뷰 방식을 바꿀 수 있습니다. 기본 브랜치의 기준 커밋에서 읽으므로 PR 작성자가 같은 PR에서 규칙을 바꿀 수 없습니다.</p>
+            <div class="command">
+              <code id="run-command">{"strictness":"chill","instructions":"한국어로 간결하게","ignore_paths":["**/*.lock","dist/**"],"max_findings":8}</code>
+              <button type="button" data-copy="run-command" hidden>복사</button>
+            </div>
+            <p class="copy-status" role="status"></p>
+            <dl class="settings">
+              <div><dt><code>strictness</code></dt><dd><code>chill</code>은 중요한 문제 위주, <code>assertive</code>는 세부 지적까지 합니다.</dd></div>
+              <div><dt><code>ignore_paths</code></dt><dd>리뷰에서 제외할 경로 패턴입니다.</dd></div>
+              <div><dt><code>path_instructions</code></dt><dd>경로별 추가 지침입니다. <code>[{"path":"src/**","instructions":"…"}]</code> 형식입니다.</dd></div>
+              <div><dt><code>enabled</code></dt><dd><code>false</code>로 두면 이 저장소의 리뷰를 끕니다.</dd></div>
+            </dl>
+          </section>
+
+          <section id="webhook" aria-labelledby="webhook-title">
+            <h2 id="webhook-title">직접 호스팅 (고급)</h2>
+            <p>자체 서버에서 봇을 운영하려면 macOS(Apple Silicon)용 빌드를 받아 본인의 GitHub App 또는 PAT와 모델 키로 실행합니다. 설치 방법과 환경 변수는 ZIP의 <code>README.md</code>를 보세요.</p>
             <div class="release-panel">
               <p class="filename">github-pr-reviewer-macos.zip</p>
               <p class="muted">macOS 11 이상 · Apple Silicon(arm64) · 3.5 MB</p>
               <a class="download-button" href="./downloads/github-pr-reviewer-macos.zip" download>macOS ZIP 다운로드</a>
             </div>
-          </div>
-
-          <section id="usage" aria-labelledby="usage-title">
-            <h2 id="usage-title">기능과 사용 방식</h2>
-            <ul class="features">
-              <li><strong>인라인 리뷰</strong> 변경된 줄에 직접 코멘트를 남기고, 확실한 수정은 <code>suggestion</code> 블록으로 제안합니다. 변경 흐름은 Mermaid 시퀀스 다이어그램으로 요약합니다.</li>
-              <li><strong>저장소 맥락</strong> 파일 구조, 연결된 이슈(<code>Fixes #N</code>), 변경 파일의 전체 내용을 함께 읽고, CI 검사 주석도 반영합니다.</li>
-              <li><strong>대화와 학습</strong> 봇 코멘트에 답글을 달면 답하고, 알려 준 선호는 저장소별로 기억합니다.</li>
-              <li><strong>저장소별 설정</strong> 저장소 루트의 <code>.pr-reviewer.json</code>으로 말투, 엄격도, 제외 경로, 경로별 지침을 정합니다. PR 작성자가 바꿀 수 없도록 기준 커밋에서 읽습니다.</li>
-              <li><strong>승인제 접근</strong> 설치를 요청한 소유자를 관리자가 허용해야 리뷰가 시작됩니다.</li>
-              <li><strong>모델 선택</strong> OpenAI 또는 Gemini 중 본인 키로 실행합니다.</li>
-            </ul>
-            <div class="notice">
-              <p><strong>실행 방식 두 가지</strong></p>
-              <p>PAT 방식은 본인 저장소 한 곳에 웹훅을 직접 연결합니다. GitHub App 방식은 앱을 설치한 저장소마다 설치별 토큰으로 리뷰하며, 승인제와 상시 서버가 필요합니다. 무료 Gemini 키는 입력한 코드가 Google의 제품 개선에 쓰일 수 있으니 비공개 코드에는 쓰지 마세요.</p>
-            </div>
-          </section>
-
-          <section id="install" aria-labelledby="install-title">
-            <h2 id="install-title">설치와 실행</h2>
-            <ol class="steps">
-              <li>ZIP을 풀고 터미널에서 <code>github-pr-reviewer</code> 폴더로 이동합니다.</li>
-              <li><code>cp -n .env.example .env</code>로 설정 파일을 만들고 아래 값을 입력합니다. 전체 목록은 ZIP의 <code>README.md</code>에 있습니다.</li>
-            </ol>
-            <dl class="settings">
-              <div>
-                <dt><code>GITHUB_TOKEN</code></dt>
-                <dd>PAT 방식에서 사용합니다. 대상 저장소로 범위를 제한한 <a href="https://github.com/settings/personal-access-tokens/new">fine-grained PAT</a>에 <strong>Pull requests → Read and write</strong>, 저장소 맥락과 CI 주석을 쓰려면 <strong>Contents</strong>와 <strong>Checks</strong> 읽기 권한도 부여합니다.</dd>
-              </div>
-              <div>
-                <dt><code>LLM_PROVIDER</code></dt>
-                <dd><code>openai</code> 또는 <code>gemini</code>입니다. 선택한 쪽에 맞춰 <code>OPENAI_API_KEY</code> 또는 <code>GEMINI_API_KEY</code>를 입력합니다. 키는 <a href="https://platform.openai.com/api-keys">OpenAI</a>, <a href="https://aistudio.google.com/apikey">Google AI Studio</a>에서 발급합니다.</dd>
-              </div>
-              <div>
-                <dt><code>GITHUB_WEBHOOK_SECRET</code></dt>
-                <dd><code>openssl rand -hex 32</code>로 생성한 값을 <code>.env</code>와 GitHub 웹훅에 동일하게 입력합니다.</dd>
-              </div>
-              <div>
-                <dt><code>ACCESS_MODE</code>, <code>ADMIN_TOKEN</code></dt>
-                <dd>App 방식의 기본값은 <code>approval</code>이며 16자 이상의 <code>ADMIN_TOKEN</code>이 필요합니다. 허용할 소유자는 <code>APPROVED_OWNERS</code>에 미리 적거나 관리 API로 승인합니다.</dd>
-              </div>
-            </dl>
-            <p>프로젝트 폴더에서 다음 명령으로 서버를 실행합니다.</p>
-            <div class="command">
-              <code id="run-command">./github-pr-reviewer</code>
-              <button type="button" data-copy="run-command" hidden>복사</button>
-            </div>
-            <p class="copy-status" role="status"></p>
-          </section>
-
-          <section id="webhook" aria-labelledby="webhook-title">
-            <h2 id="webhook-title">GitHub 웹훅 연결</h2>
-            <ol class="steps">
-              <li>로컬에서 테스트하려면 <a href="https://ngrok.com/docs/start">ngrok</a>에 로그인하고 <code>ngrok http 3000</code>을 실행합니다.</li>
-              <li>저장소의 <strong>Settings → Webhooks</strong>에서 ngrok HTTPS 주소 뒤에 <code>/webhook</code>을 붙여 입력합니다. <strong>Content type</strong>은 <code>application/json</code>, 이벤트는 <strong>Pull requests</strong>와 <strong>Pull request review comments</strong>를 선택합니다.</li>
-              <li>서버와 터널을 켠 채 작은 변경이 담긴 PR을 열어 <strong>자동 코드 리뷰</strong> 댓글을 확인합니다.</li>
-            </ol>
           </section>
 
           <section id="release" aria-labelledby="release-title">
             <h2 id="release-title">릴리스 정보</h2>
-            <p>v0.2.0 macOS(Apple Silicon) 테스트 빌드입니다. 인라인 리뷰, 코드 제안, 다이어그램, 저장소 맥락, 대화와 학습, 저장소별 설정, 승인제 접근, Gemini 지원이 추가되었습니다. ZIP에는 실행 파일, 설정 예제, 사용 안내와 서드파티 라이선스가 들어 있으며 Apple 공증은 적용되지 않았습니다. Intel Mac에서는 소스에서 직접 빌드하세요.</p>
+            <p>v0.2.0 테스트 빌드입니다. 인라인 리뷰, 코드 제안, 다이어그램, 저장소 맥락, 대화와 학습, 저장소별 설정, 승인제 접근, Gemini 지원이 포함됩니다. ZIP은 Apple 공증과 코드 서명이 적용되지 않았으며 Intel Mac에서는 소스에서 직접 빌드해야 합니다.</p>
             <details class="checksum">
               <summary>ZIP SHA-256 확인</summary>
               <code>ac50f2de0b03fdc7f7ff6c7ecce5ee17cbacc7b654e2c38fc2eb40fdf0703015</code>
