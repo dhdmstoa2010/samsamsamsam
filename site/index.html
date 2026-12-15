@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="macOS용 GitHub PR 자동 코드 리뷰 실행 파일을 다운로드하고 본인 저장소에 연결하세요." />
+    <meta name="theme-color" content="#f8f8f3" />
+    <title>다운로드 · GitHub PR Reviewer</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <a class="brand" href="#download">GitHub PR Reviewer</a>
+      <nav class="header-nav" aria-label="바로가기">
+        <a href="#install">설치 가이드</a>
+        <a href="#release">릴리스 정보</a>
+      </nav>
+    </header>
+
+    <div class="docs-layout">
+      <aside class="sidebar">
+        <nav aria-labelledby="sidebar-title">
+          <p class="sidebar-title" id="sidebar-title">사용 가이드</p>
+          <ul>
+            <li><a href="#download" aria-current="location">다운로드</a></li>
+            <li><a href="#usage">다운로드 후 사용 방식</a></li>
+            <li><a href="#install">설치와 실행</a></li>
+            <li><a href="#webhook">GitHub 웹훅 연결</a></li>
+            <li><a href="#release">릴리스 정보</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <main id="main">
+        <article class="document">
+          <div class="intro" id="download">
+            <header class="document-header">
+              <p class="eyebrow">자체 호스팅 · v0.1.0</p>
+              <h1>PR 리뷰 봇 다운로드</h1>
+              <p class="lead">macOS 실행 파일을 내려받고 GitHub 웹훅을 연결하세요. PR이 열리거나 갱신될 때 자동 리뷰 댓글을 남깁니다.</p>
+            </header>
+
+            <div class="release-panel">
+              <p class="filename">github-pr-reviewer-macos.zip</p>
+              <p class="muted">macOS 11 이상 · Apple Silicon 및 Intel · 4.9 MB</p>
+              <a class="download-button" href="./downloads/github-pr-reviewer-macos.zip" download>macOS ZIP 다운로드</a>
+            </div>
+          </div>
+
+          <section id="usage" aria-labelledby="usage-title">
+            <h2 id="usage-title">다운로드 후 사용 방식</h2>
+            <p>ZIP을 받은 사람은 <strong>본인 환경에서 봇을 실행</strong>할 수 있습니다. 본인의 GitHub PAT와 OpenAI API 키를 설정하고, 관리자 권한이 있는 저장소에 웹훅을 추가하면 됩니다.</p>
+            <div class="notice">
+              <p><strong>GitHub에서 Install 버튼으로 쓰려면</strong></p>
+              <p>공개 GitHub App 등록과 상시 서버 배포가 필요합니다. 그 단계에서는 저장소 관리자가 앱을 설치하고, 운영 서버가 설치별 토큰으로 리뷰를 게시합니다.</p>
+            </div>
+          </section>
+
+          <section id="install" aria-labelledby="install-title">
+            <h2 id="install-title">설치와 실행</h2>
+            <ol class="steps">
+              <li>ZIP을 풀고 터미널에서 <code>github-pr-reviewer</code> 폴더로 이동합니다.</li>
+              <li><code>cp -n .env.example .env</code>로 설정 파일을 만들고 아래 값을 입력합니다.</li>
+            </ol>
+            <dl class="settings">
+              <div>
+                <dt><code>GITHUB_TOKEN</code></dt>
+                <dd>대상 저장소로 범위를 제한한 <a href="https://github.com/settings/personal-access-tokens/new">fine-grained PAT</a>에 <strong>Pull requests → Read and write</strong> 권한을 부여합니다.</dd>
+              </div>
+              <div>
+                <dt><code>OPENAI_API_KEY</code></dt>
+                <dd>본인의 <a href="https://platform.openai.com/api-keys">OpenAI 프로젝트 키</a>를 사용합니다.</dd>
+              </div>
+              <div>
+                <dt><code>GITHUB_WEBHOOK_SECRET</code></dt>
+                <dd><code>openssl rand -hex 32</code>로 생성한 값을 <code>.env</code>와 GitHub 웹훅에 동일하게 입력합니다.</dd>
+              </div>
+            </dl>
+            <p>프로젝트 폴더에서 다음 명령으로 서버를 실행합니다.</p>
+            <div class="command">
+              <code id="run-command">./github-pr-reviewer</code>
+              <button type="button" data-copy="run-command" hidden>복사</button>
+            </div>
+            <p class="copy-status" role="status"></p>
+          </section>
+
+          <section id="webhook" aria-labelledby="webhook-title">
+            <h2 id="webhook-title">GitHub 웹훅 연결</h2>
+            <ol class="steps">
+              <li>로컬에서 테스트하려면 <a href="https://ngrok.com/docs/start">ngrok</a>에 로그인하고 <code>ngrok http 3000</code>을 실행합니다.</li>
+              <li>저장소의 <strong>Settings → Webhooks</strong>에서 ngrok HTTPS 주소 뒤에 <code>/webhook</code>을 붙여 입력합니다. <strong>Content type</strong>은 <code>application/json</code>, 이벤트는 <strong>Pull requests</strong>를 선택합니다.</li>
+              <li>서버와 터널을 켠 채 작은 변경이 담긴 PR을 열어 <strong>자동 코드 리뷰</strong> 댓글을 확인합니다.</li>
+            </ol>
+          </section>
+
+          <section id="release" aria-labelledby="release-title">
+            <h2 id="release-title">릴리스 정보</h2>
+            <p>v0.1.0 macOS 테스트 빌드입니다. ZIP에는 실행 파일, 설정 예제, 사용 안내와 서드파티 라이선스가 들어 있습니다. Apple 공증은 적용되지 않았습니다.</p>
+            <details class="checksum">
+              <summary>ZIP SHA-256 확인</summary>
+              <code>1c5dc31ffa91ccc413b03b0bb3bae9a07ff393c715562dc97e84c858c7535edc</code>
+            </details>
+          </section>
+          <footer class="document-footer">
+            <span>GitHub PR Reviewer</span>
+            <a href="#download">맨 위로 ↑</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>
