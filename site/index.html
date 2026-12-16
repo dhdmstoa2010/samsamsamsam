@@ -6,7 +6,7 @@
     <meta name="description" content="GitHub 앱을 설치하면 다운로드 없이 PR마다 자동으로 코드 리뷰를 받습니다." />
     <meta name="theme-color" content="#f8f8f3" />
     <title>설치 · GitHub PR Reviewer</title>
-    <link rel="stylesheet" href="./style.css?v=d1a6a7b" />
+    <link rel="stylesheet" href="./style.css?v=install-layout" />
     <script src="./script.js" defer></script>
   </head>
   <body>
@@ -38,15 +38,14 @@
         <article class="document">
           <div class="intro" id="download">
             <header class="document-header">
-              <p class="eyebrow">GitHub App · v0.2.0</p>
-              <h1>GitHub에서 설치 · 다운로드 없이 사용</h1>
+              <p class="eyebrow">GitHub App</p>
+              <h1>GitHub에서 설치 <span>· 다운로드 없이 사용</span></h1>
               <p class="lead">GitHub 앱을 저장소에 설치하면 PR이 열리거나 갱신될 때 변경된 줄에 인라인 리뷰를 남기고, 봇 코멘트에 답글을 달면 대화로 이어집니다. 서버를 직접 돌리거나 API 키를 준비할 필요가 없습니다.</p>
             </header>
 
-            <div class="release-panel">
-              <p class="filename">codesamsamsami</p>
-              <p class="muted">설치 후 관리자 승인을 거쳐 리뷰가 시작됩니다.</p>
+            <div class="install-actions">
               <a class="download-button" href="https://github.com/apps/codesamsamsami/installations/new">GitHub에서 설치</a>
+              <p>운영자 승인 후 PR 리뷰가 시작됩니다.</p>
             </div>
           </div>
 
@@ -89,13 +88,13 @@
             </dl>
           </section>
 
-          <section id="webhook" aria-labelledby="webhook-title">
+          <section id="webhook" class="self-hosted" aria-labelledby="webhook-title">
             <h2 id="webhook-title">자체 서버 운영용 테스트 빌드</h2>
             <p>직접 서버를 운영하고 싶은 분을 위한 macOS(Apple Silicon)용 테스트 빌드입니다. 본인의 GitHub App 또는 PAT와 모델 키가 필요합니다. 실행 방법과 환경 변수는 ZIP의 <code>README.md</code>에서 확인할 수 있습니다.</p>
-            <div class="release-panel">
+            <div class="archive">
               <p class="filename">github-pr-reviewer-macos.zip</p>
               <p class="muted">macOS 11 이상 · Apple Silicon(arm64) · 3.5 MB</p>
-              <a class="download-button download-button-secondary" href="./downloads/github-pr-reviewer-macos.zip" download>macOS ZIP 다운로드</a>
+              <a href="./downloads/github-pr-reviewer-macos.zip" download>macOS ZIP 다운로드</a>
             </div>
           </section>
 
