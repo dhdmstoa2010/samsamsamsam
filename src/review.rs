@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use reqwest::{Client, header, header::HeaderValue};
+use reqwest::{Client, RequestBuilder, StatusCode, header, header::HeaderValue};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -16,6 +16,8 @@ use crate::{
 };
 
 const MAX_OUTPUT_TOKENS: u32 = 16_384;
+const MAX_ATTEMPTS: u32 = 3;
+const RETRY_DELAY: Duration = Duration::from_secs(5);
 const MAX_DESCRIPTION_BYTES: usize = 3_000;
 const MAX_SUGGESTION_BYTES: usize = 2_000;
 const MAX_SUGGESTION_RANGE: u64 = 30;
@@ -86,6 +88,7 @@ pub struct Llm {
     style: String,
     base_url: String,
     provider: Provider,
+    retry_delay: Duration,
 }
 
 #[derive(Deserialize)]
@@ -333,6 +336,7 @@ impl Llm {
             style,
             base_url: base_url.to_owned(),
             provider: Provider::OpenAi,
+            retry_delay: RETRY_DELAY,
         }
     }
 
@@ -456,6 +460,29 @@ impl Llm {
         }
     }
 
+    async fn send_with_retry(&self, request: RequestBuilder, api: &str) -> Result<Vec<u8>> {
+        let mut delay = self.retry_delay;
+
+        for attempt in 1..MAX_ATTEMPTS {
+            let current = request
+                .try_clone()
+                .context("모델 요청을 다시 만들 수 없습니다")?;
+            let error = match send_once(current).await {
+                Ok(body) => return Ok(body),
+                Err(error) => error,
+            };
+            if !is_transient(&error) {
+                return Err(error).with_context(|| failure_label(api));
+            }
+
+            tracing::warn!(api, attempt, %error, "모델 호출을 다시 시도합니다");
+            tokio::time::sleep(delay).await;
+            delay *= 3;
+        }
+
+        send_once(request).await.with_context(|| failure_label(api))
+    }
+
     async fn complete_openai(
         &self,
         instructions: String,
@@ -479,18 +506,15 @@ impl Llm {
             }
         });
 
-        let response: OpenAiResponse = self
+        let request = self
             .http
             .post(format!("{}/v1/responses", self.base_url))
             .header(header::AUTHORIZATION, self.token.clone())
-            .json(&request)
-            .send()
-            .await
-            .context("OpenAI Responses API 요청 실패")?
-            .error_for_status()
-            .context("OpenAI Responses API 응답 실패")?
-            .json()
-            .await
+            .json(&request);
+        let body = self
+            .send_with_retry(request, "OpenAI Responses API")
+            .await?;
+        let response: OpenAiResponse = serde_json::from_slice(&body)
             .map_err(|_| anyhow::anyhow!("OpenAI Responses API 응답을 해석할 수 없습니다"))?;
 
         ensure!(
@@ -523,21 +547,16 @@ impl Llm {
             }
         });
 
-        let response: GeminiResponse = self
+        let request = self
             .http
             .post(format!(
                 "{}/v1beta/models/{}:generateContent",
                 self.base_url, self.model
             ))
             .header("x-goog-api-key", self.token.clone())
-            .json(&request)
-            .send()
-            .await
-            .context("Gemini API 요청 실패")?
-            .error_for_status()
-            .context("Gemini API 응답 실패")?
-            .json()
-            .await
+            .json(&request);
+        let body = self.send_with_retry(request, "Gemini API").await?;
+        let response: GeminiResponse = serde_json::from_slice(&body)
             .map_err(|_| anyhow::anyhow!("Gemini API 응답을 해석할 수 없습니다"))?;
 
         let candidate = response
@@ -694,6 +713,31 @@ pub(crate) fn plain_markdown(value: &str, max_chars: usize) -> String {
     escaped
 }
 
+async fn send_once(request: RequestBuilder) -> reqwest::Result<Vec<u8>> {
+    let response = request.send().await?.error_for_status()?;
+    Ok(response.bytes().await?.to_vec())
+}
+
+fn is_transient(error: &reqwest::Error) -> bool {
+    if error.is_timeout() || error.is_connect() {
+        return true;
+    }
+
+    matches!(
+        error.status(),
+        Some(
+            StatusCode::INTERNAL_SERVER_ERROR
+                | StatusCode::BAD_GATEWAY
+                | StatusCode::SERVICE_UNAVAILABLE
+                | StatusCode::GATEWAY_TIMEOUT
+        )
+    )
+}
+
+fn failure_label(api: &str) -> String {
+    format!("{api} 호출 실패")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -792,6 +836,90 @@ mod tests {
             )
             .await;
         assert!(unfinished.is_err());
+
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn transient_failures_are_retried_and_client_errors_are_not() {
+        use std::sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        };
+
+        use axum::{Router, http::StatusCode as Status, routing::post};
+
+        let busy = Arc::new(AtomicUsize::new(0));
+        let slow = Arc::new(AtomicUsize::new(0));
+        let rejected = Arc::new(AtomicUsize::new(0));
+        let answer =
+            r#"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"ok"}]}}]}"#;
+        let router = Router::new()
+            .route(
+                "/v1beta/models/busy:generateContent",
+                post({
+                    let busy = busy.clone();
+                    move || async move {
+                        if busy.fetch_add(1, Ordering::SeqCst) < 2 {
+                            return (Status::SERVICE_UNAVAILABLE, "");
+                        }
+                        (Status::OK, answer)
+                    }
+                }),
+            )
+            .route(
+                "/v1beta/models/slow:generateContent",
+                post({
+                    let slow = slow.clone();
+                    move || async move {
+                        if slow.fetch_add(1, Ordering::SeqCst) == 0 {
+                            tokio::time::sleep(Duration::from_secs(2)).await;
+                        }
+                        answer
+                    }
+                }),
+            )
+            .route(
+                "/v1beta/models/rejected:generateContent",
+                post({
+                    let rejected = rejected.clone();
+                    move || async move {
+                        rejected.fetch_add(1, Ordering::SeqCst);
+                        Status::BAD_REQUEST
+                    }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+
+        let call = |model: &str| {
+            let http = Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_millis(500))
+                .build()
+                .unwrap();
+            let mut llm = Llm::new(
+                http,
+                HeaderValue::from_static("test-key"),
+                model.into(),
+                "style".into(),
+                &format!("http://{address}"),
+            )
+            .with_provider(Provider::Gemini);
+            llm.retry_delay = Duration::from_millis(1);
+            async move {
+                llm.complete("규칙".into(), "입력".into(), "schema_name", json!({}))
+                    .await
+            }
+        };
+
+        assert_eq!(call("busy").await.unwrap(), "ok");
+        assert_eq!(busy.load(Ordering::SeqCst), 3);
+        assert_eq!(call("slow").await.unwrap(), "ok");
+        assert_eq!(slow.load(Ordering::SeqCst), 2);
+        assert!(call("rejected").await.is_err());
+        assert_eq!(rejected.load(Ordering::SeqCst), 1);
 
         server.abort();
     }
