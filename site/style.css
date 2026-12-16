@@ -331,7 +331,7 @@ h2 {
 
 @media (max-width: 48rem) {
   :root { scroll-padding-top: 8.4rem; }
-  .docs-layout { grid-template-columns: 1fr; }
+  .docs-layout { grid-template-columns: minmax(0, 1fr); }
 
   .sidebar {
     position: sticky;
