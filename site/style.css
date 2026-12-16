@@ -234,6 +234,14 @@ h2 {
 
 .download-button:hover { background: var(--accent-hover); }
 
+.download-button-secondary {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+
+.download-button-secondary:hover { background: var(--active); }
+
 .notice {
   margin-top: 1rem;
   border-left: 3px solid #7d9271;
