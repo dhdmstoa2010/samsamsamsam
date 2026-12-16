@@ -2,6 +2,29 @@
 
 Rust 웹훅 서버가 GitHub PR의 변경 사항을 가져오고, OpenAI Responses API 또는 Gemini API로 요약과 파일별 지적 사항을 생성해 PR 대화 탭에 댓글 하나로 게시합니다. GitHub App 모드에서는 앱 이름의 봇 계정이 댓글을 게시합니다.
 
+## GitHub에서 설치하고 사용하기
+
+1. [GitHub에서 앱 설치](https://github.com/apps/codesamsamsami/installations/new)를 열고 개인 계정이나 조직을 선택합니다.
+2. **Only select repositories**를 선택하고 리뷰를 받을 저장소를 지정합니다.
+3. 첫 PR 이벤트가 서버에 도착하면 봇 운영자에게 사용 승인 요청이 등록됩니다. 운영자가 승인하면 이후 PR 이벤트부터 자동 리뷰가 시작됩니다.
+4. PR의 **Conversation** 탭에서 아래 예시처럼 새 댓글을 작성하면 봇이 같은 PR에 답합니다. 봇의 인라인 리뷰에는 해당 스레드에서 바로 답글을 달아도 됩니다.
+
+```text
+@codesamsamsami 이 PR의 핵심 변경을 두 문장으로 요약해줘.
+```
+
+PR 댓글 호출은 저장소 소유자, 조직 멤버 또는 협업자의 댓글에 응답합니다. 승인된 저장소의 PR 변경 내용과 리뷰에 필요한 일부 파일 내용은 운영자가 설정한 AI 모델로 전달됩니다. 일반 설치는 다운로드와 개인 API 키 입력 없이 이용할 수 있습니다.
+
+### 기존 설치에서 댓글 호출 권한 승인
+
+PR 일반 댓글을 받으려면 설치에 **Issues 읽기 전용** 권한이 있어야 합니다.
+
+- 개인 계정은 **Settings → Applications → Installed GitHub Apps → codesamsamsami → Configure**로 이동합니다.
+- 조직은 조직 소유자가 **조직 Settings → Third-party Access → GitHub Apps → codesamsamsami → Configure**로 이동합니다.
+- **Review request → Accept new permissions**를 누른 뒤 PR에 새 멘션 댓글을 작성합니다. [GitHub 앱 설치 관리 안내](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps)
+
+[설치 안내 페이지](https://samsamsam678.github.io/samsamsamsam/)에서 일반 설치와 자체 서버 운영용 테스트 빌드를 확인할 수 있습니다.
+
 ## GitHub App으로 실행
 
 1. 개인 또는 조직 계정에서 [GitHub App을 등록](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)합니다. 운영 서버의 공개 HTTPS 주소에 `/webhook`을 붙여 Webhook URL로 설정합니다. Repository permissions에서 **Pull requests → Read and write**를 지정하고 **Pull request** 이벤트를 구독합니다.
@@ -140,7 +163,7 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://서버주소/admin/
 
 ### 대화와 학습
 
-GitHub App의 **Subscribe to events**에 **Pull request review comment**, **Issue comment**를 추가하세요(`installation` 이벤트는 자동으로 전달됩니다).
+GitHub App에 **Issues: Read-only**를 설정하고 **Subscribe to events**에 **Pull request review comment**, **Issue comment**를 추가하세요(`installation` 이벤트는 자동으로 전달됩니다).
 
 - 봇의 인라인 코멘트에 답글을 달면 봇이 그 스레드의 코드와 대화를 보고 답합니다.
 - PR 대화 탭에서 `@앱이름 질문`처럼 멘션하면 현재 diff를 보고 답합니다.
@@ -150,4 +173,4 @@ GitHub App의 **Subscribe to events**에 **Pull request review comment**, **Issu
 
 ## 다운로드 사이트
 
-저장소의 `site/`에는 정적 다운로드 페이지와 기존 PAT 방식의 macOS 실행 패키지가 있습니다. 폴더 전체를 정적 호스트에 제공하면 상대 다운로드 경로가 작동합니다. 앱의 설치 URL은 GitHub App 등록과 서버 배포 후 별도로 공유합니다.
+저장소의 `site/`는 [공개 설치 안내 페이지](https://samsamsam678.github.io/samsamsamsam/)의 소스입니다. 기존 GitHub App을 바로 설치하거나, 자체 서버를 운영하려면 하단의 macOS(Apple Silicon) 테스트 ZIP을 받을 수 있습니다.

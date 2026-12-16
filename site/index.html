@@ -40,7 +40,7 @@
             <header class="document-header">
               <p class="eyebrow">GitHub App</p>
               <h1>GitHub에서 설치 <span>· 다운로드 없이 사용</span></h1>
-              <p class="lead">GitHub 앱을 저장소에 설치하면 PR이 열리거나 갱신될 때 변경된 줄에 인라인 리뷰를 남기고, 봇 코멘트에 답글을 달면 대화로 이어집니다. 서버를 직접 돌리거나 API 키를 준비할 필요가 없습니다.</p>
+              <p class="lead">GitHub 앱을 저장소에 설치하면 PR이 열리거나 갱신될 때 변경된 줄에 인라인 리뷰를 남기고, 봇 코멘트에 답글을 달면 대화로 이어집니다. GitHub에서 설치하는 사용자는 실행 파일을 내려받거나 서버를 설정하거나 API 키를 준비할 필요가 없습니다.</p>
             </header>
 
             <div class="install-actions">
@@ -52,14 +52,14 @@
           <section id="start" aria-labelledby="start-title">
             <h2 id="start-title">사용 순서</h2>
             <ol class="steps">
-              <li><strong>설치:</strong> 위 버튼에서 계정이나 조직을 고르고, 리뷰를 받을 저장소만 선택합니다. 저장소는 언제든 바꿀 수 있습니다.</li>
+              <li><strong>설치:</strong> 위 버튼에서 계정이나 조직을 고릅니다. <strong>Only select repositories</strong>를 선택해 리뷰가 필요한 저장소만 지정하고, 앱이 요청하는 저장소 권한을 확인한 뒤 설치합니다. <a href="https://docs.github.com/en/apps/using-github-apps/installing-a-github-app-from-a-third-party">GitHub 앱 설치 안내</a></li>
               <li><strong>승인 요청:</strong> 설치하면 승인 요청이 운영자에게 기록되고, 저장소의 PR에 “승인 대기 중” 안내가 한 번 남습니다. 이 단계에서는 코드가 외부로 전송되지 않습니다.</li>
               <li><strong>승인:</strong> 운영자가 허용하면 그 소유자의 모든 설치 저장소에서 리뷰가 시작됩니다.</li>
               <li><strong>사용:</strong> PR을 열거나 새 커밋을 올리면 자동으로 리뷰합니다. 봇 코멘트에 답글을 달면 답하고, 알려 준 선호는 기억합니다.</li>
             </ol>
             <div class="notice">
               <p><strong>코드 전송 안내</strong></p>
-              <p>승인된 저장소의 PR 변경 내용과 일부 파일 내용이 AI 모델(운영자가 설정한 OpenAI 또는 Gemini)에 전달됩니다. 비공개 저장소의 민감한 코드는 운영자의 모델 설정과 데이터 정책을 확인한 뒤 설치하세요.</p>
+              <p>리뷰를 위해 PR 변경 내용과 제목·설명, 일부 변경 파일의 전체 내용이 운영자가 설정한 AI 모델(OpenAI 또는 Gemini)에 전달됩니다. PR에 연결된 이슈, 파일 목록, CI 검사 주석도 확인 가능한 범위에서 함께 전달되며, 봇에게 답글을 달면 관련 대화가 답변 생성에 사용됩니다. 설치 전에 저장소 권한과 모델에 전달되는 코드 범위를 확인하세요.</p>
             </div>
           </section>
 
