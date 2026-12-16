@@ -7,7 +7,7 @@ Rust 웹훅 서버가 GitHub PR의 변경 사항을 가져오고, OpenAI Respons
 1. [GitHub에서 앱 설치](https://github.com/apps/codesamsamsami/installations/new)를 열고 개인 계정이나 조직을 선택합니다.
 2. **Only select repositories**를 선택하고 리뷰를 받을 저장소를 지정합니다.
 3. 첫 PR 이벤트가 서버에 도착하면 봇 운영자에게 사용 승인 요청이 등록됩니다. 운영자가 승인하면 이후 PR 이벤트부터 자동 리뷰가 시작됩니다.
-4. PR의 **Conversation** 탭에서 아래 예시처럼 새 댓글을 작성하면 봇이 같은 PR에 답합니다. 봇의 인라인 리뷰에는 해당 스레드에서 바로 답글을 달아도 됩니다.
+4. PR의 **Conversation** 탭에서 아래 예시처럼 새 댓글을 작성하면 봇이 같은 PR에 답합니다. 봇의 인라인 리뷰에는 해당 스레드에서 바로 답글을 달아도 됩니다. 자동 인라인 리뷰를 다시 실행하려면 PR 대화 탭에 `@codesamsamsami 리뷰해줘`를 새 댓글로 작성합니다.
 
 ```text
 @codesamsamsami 이 PR의 핵심 변경을 두 문장으로 요약해줘.

@@ -113,6 +113,7 @@ async fn acknowledges_before_review_posts_inline_comments_and_deduplicates_the_h
     let (posted, mut reviews) = mpsc::unbounded_channel();
     let release_review = Arc::new(Notify::new());
     let upstream = token_route(Router::new(), public_key)
+        .route("/app", get(|| async { Json(json!({ "slug": "codesamsamsami" })) }))
         .route("/repos/owner/repo/pulls/7", get(|headers: HeaderMap| async move {
             assert_eq!(headers["authorization"], "Bearer test-installation-token");
             Json(json!({
@@ -141,6 +142,17 @@ async fn acknowledges_before_review_posts_inline_comments_and_deduplicates_the_h
                 assert_eq!(headers["authorization"], "Bearer test-llm");
                 assert_eq!(request["store"], false);
                 assert_eq!(request["text"]["format"]["strict"], true);
+                if request["text"]["format"]["name"] == "review_comment_repair" {
+                    let input: Value = serde_json::from_str(request["input"][0]["content"].as_str().unwrap()).unwrap();
+                    assert_eq!(input["findings_to_rewrite"][0]["line"], 2);
+                    return Json(json!({
+                        "status": "completed",
+                        "output": [{ "type": "message", "content": [{
+                            "type": "output_text",
+                            "text": json!({"comments": [{"index": 0, "comment": "빈 입력을 넘기면 TypeError가 발생합니다."}]}).to_string()
+                        }]}]
+                    }));
+                }
                 let instructions = request["instructions"].as_str().unwrap();
                 assert!(instructions.contains("대장"));
                 assert!(instructions.contains("저장소 규칙 확인"));
@@ -163,7 +175,7 @@ async fn acknowledges_before_review_posts_inline_comments_and_deduplicates_the_h
                                 "summary": "대장, 한 가지 확인해요!",
                                 "diagram": "",
                                 "findings": [
-                                    { "filename": "src/main.rs", "line": 2, "start_line": null, "comment": "오류를 확인해 주세요.", "suggestion": "example2()" },
+                                    { "filename": "src/main.rs", "line": 2, "start_line": null, "comment": "빈 입력일 때 \u{0060}", "suggestion": "example2()" },
                                     { "filename": "src/main.rs", "line": null, "start_line": null, "comment": "전반적으로 확인해 주세요.", "suggestion": null },
                                     { "filename": "unseen.rs", "line": 1, "start_line": null, "comment": "제공되지 않은 파일", "suggestion": null }
                                 ]
@@ -230,6 +242,12 @@ async fn acknowledges_before_review_posts_inline_comments_and_deduplicates_the_h
             .contains("```suggestion\nexample2()\n```")
     );
 
+    assert!(
+        review["comments"][0]["body"]
+            .as_str()
+            .unwrap()
+            .contains("TypeError가 발생합니다")
+    );
     let body = review["body"].as_str().unwrap();
     assert!(body.contains("대장"));
     assert!(body.contains("src/main\\.rs"));
@@ -240,12 +258,44 @@ async fn acknowledges_before_review_posts_inline_comments_and_deduplicates_the_h
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(
         router
+            .clone()
             .oneshot(signed("pull_request", &payload))
             .await
             .unwrap()
             .status(),
         StatusCode::OK
     );
+
+    let command = json!({
+        "action": "created",
+        "repository": { "full_name": "Owner/Repo", "id": 456 },
+        "installation": { "id": 123 },
+        "sender": { "type": "User" },
+        "issue": { "number": 7, "pull_request": {} },
+        "comment": {
+            "id": 99, "body": "@codesamsamsami 리뷰해줘",
+            "author_association": "MEMBER", "user": { "login": "maintainer" }
+        }
+    });
+    let accepted = router
+        .clone()
+        .oneshot(signed("issue_comment", &command))
+        .await
+        .unwrap();
+    assert_eq!(accepted.status(), StatusCode::ACCEPTED);
+
+    let duplicate = router
+        .oneshot(signed("issue_comment", &command))
+        .await
+        .unwrap();
+    assert_eq!(duplicate.status(), StatusCode::OK);
+    release_review.notify_one();
+    let rerun = tokio::time::timeout(Duration::from_secs(5), reviews.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(rerun["commit_id"], SHA);
+    assert!(!rerun["comments"].as_array().unwrap().is_empty());
 
     upstream_task.abort();
 }

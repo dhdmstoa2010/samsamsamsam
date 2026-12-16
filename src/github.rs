@@ -66,6 +66,10 @@ pub struct Base {
 }
 
 impl PullStatus {
+    pub fn open_head_sha(&self) -> Option<&str> {
+        (self.state == "open").then_some(self.head.sha.as_str())
+    }
+
     pub fn matches(&self, pr: &PullRequest) -> bool {
         self.state == "open" && self.head.sha == pr.head_sha
     }

@@ -55,7 +55,44 @@ struct ChatAnswer {
     learning: Option<String>,
 }
 
+pub fn review_command(body: &str) -> Option<&str> {
+    let (mention, command) = body.trim().split_once(char::is_whitespace)?;
+    if command.trim() != "리뷰해줘" {
+        return None;
+    }
+
+    mention.strip_prefix('@')
+}
+
 impl Reviewer {
+    pub async fn requested_review(
+        &self,
+        request: &ChatRequest,
+        mention: &str,
+    ) -> Result<Option<PullRequest>> {
+        let bot = self.github.bot_login().await?;
+        if !mention.eq_ignore_ascii_case(bot.trim_end_matches("[bot]"))
+            || request.author.eq_ignore_ascii_case(&bot)
+        {
+            return Ok(None);
+        }
+
+        let mut pr = PullRequest {
+            repo: request.repo.clone(),
+            number: request.number,
+            head_sha: String::new(),
+            installation: request.installation,
+        };
+        let github = self.github.authenticate(&pr).await?;
+        let status = github.pull_status(&pr).await?;
+        let Some(head_sha) = status.open_head_sha() else {
+            return Ok(None);
+        };
+
+        pr.head_sha = head_sha.to_owned();
+        Ok(Some(pr))
+    }
+
     pub async fn reply(&self, request: &ChatRequest) -> Result<bool> {
         let bot = self.github.bot_login().await?;
         if request.author.eq_ignore_ascii_case(&bot) {

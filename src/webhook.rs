@@ -15,7 +15,11 @@ use serde::Deserialize;
 use sha2::Sha256;
 
 use crate::{
-    admin, chat::ChatRequest, github::PullRequest, github_app::Installation, review::Reviewer,
+    admin,
+    chat::{ChatRequest, review_command},
+    github::PullRequest,
+    github_app::Installation,
+    review::Reviewer,
     state::Access,
 };
 
@@ -242,29 +246,35 @@ fn handle_pull_request(state: WebhookState, body: &[u8]) -> StatusCode {
     }
 
     tokio::spawn(async move {
-        let result = state.reviewer.review_and_post(&pr).await;
-        match &result {
-            Ok(true) => {
-                tracing::info!(repo = %pr.repo, pr = pr.number, sha = %pr.head_sha, "review posted")
-            }
-            Ok(false) => {
-                tracing::info!(repo = %pr.repo, pr = pr.number, sha = %pr.head_sha, "review skipped")
-            }
-            Err(error) => {
-                tracing::error!(repo = %pr.repo, pr = pr.number, sha = %pr.head_sha, error = %format!("{error:#}"), "review failed")
-            }
-        }
-        let mut jobs = state.jobs.lock().expect("review jobs lock");
-        jobs.active.remove(&pr);
-        if matches!(result, Ok(true)) {
-            if jobs.posted.len() == RECENT_REVIEWS {
-                jobs.posted.pop_front();
-            }
-            jobs.posted.push_back(pr);
-        }
+        run_review(&state, pr).await;
     });
 
     StatusCode::ACCEPTED
+}
+
+async fn run_review(state: &WebhookState, pr: PullRequest) -> bool {
+    let result = state.reviewer.review_and_post(&pr).await;
+    match &result {
+        Ok(true) => {
+            tracing::info!(repo = %pr.repo, pr = pr.number, sha = %pr.head_sha, "review posted")
+        }
+        Ok(false) => {
+            tracing::info!(repo = %pr.repo, pr = pr.number, sha = %pr.head_sha, "review skipped")
+        }
+        Err(error) => {
+            tracing::error!(repo = %pr.repo, pr = pr.number, sha = %pr.head_sha, error = %format!("{error:#}"), "review failed")
+        }
+    }
+    let mut jobs = state.jobs.lock().expect("review jobs lock");
+    jobs.active.remove(&pr);
+    if matches!(result, Ok(true)) {
+        if jobs.posted.len() == RECENT_REVIEWS {
+            jobs.posted.pop_front();
+        }
+        jobs.posted.retain(|posted| posted != &pr);
+        jobs.posted.push_back(pr);
+    }
+    matches!(result, Ok(true))
 }
 
 fn handle_comment(state: WebhookState, event: &str, body: &[u8]) -> StatusCode {
@@ -335,10 +345,13 @@ fn handle_comment(state: WebhookState, event: &str, body: &[u8]) -> StatusCode {
     }
 
     tokio::spawn(async move {
-        let result = state.reviewer.reply(&request).await;
+        let result = match (request.thread_root, review_command(&request.body)) {
+            (None, Some(mention)) => rerun_review(&state, &request, mention).await,
+            _ => state.reviewer.reply(&request).await,
+        };
         match &result {
             Ok(true) => {
-                tracing::info!(repo = %request.repo, pr = request.number, "reply posted")
+                tracing::info!(repo = %request.repo, pr = request.number, "comment request completed")
             }
             Ok(false) => {
                 tracing::info!(repo = %request.repo, pr = request.number, "reply skipped")
@@ -349,13 +362,39 @@ fn handle_comment(state: WebhookState, event: &str, body: &[u8]) -> StatusCode {
         }
         let mut jobs = state.jobs.lock().expect("review jobs lock");
         jobs.active_chats.remove(&request.comment_id);
-        if jobs.answered.len() == RECENT_REVIEWS {
-            jobs.answered.pop_front();
+        if !jobs.answered.contains(&request.comment_id) {
+            if jobs.answered.len() == RECENT_REVIEWS {
+                jobs.answered.pop_front();
+            }
+            jobs.answered.push_back(request.comment_id);
         }
-        jobs.answered.push_back(request.comment_id);
     });
 
     StatusCode::ACCEPTED
+}
+
+async fn rerun_review(
+    state: &WebhookState,
+    request: &ChatRequest,
+    mention: &str,
+) -> anyhow::Result<bool> {
+    let Some(pr) = state.reviewer.requested_review(request, mention).await? else {
+        return Ok(false);
+    };
+
+    {
+        let mut jobs = state.jobs.lock().expect("review jobs lock");
+        if !jobs.active.insert(pr.clone()) {
+            return Ok(false);
+        }
+        jobs.active_chats.remove(&request.comment_id);
+        jobs.answered.push_back(request.comment_id);
+        if jobs.answered.len() > RECENT_REVIEWS {
+            jobs.answered.pop_front();
+        }
+    }
+
+    Ok(run_review(state, pr).await)
 }
 
 fn handle_installation(state: WebhookState, body: &[u8]) -> StatusCode {
